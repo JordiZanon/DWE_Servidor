@@ -37,10 +37,21 @@ class sessions
         }
     }
 
+    private function log ($user){
+        $file = fopen("logs/log.txt", "a");
+        $fecha = date("d-m-Y H:i:s");
+        //¿por qué la variable $user puede acceder a la clave ['username'] del usuario?
+        $username = $user['username'];
+        $txt = "[$fecha]: El usuario $username ha iniciado sesión\n";
+        fwrite($file, $txt );
+        fclose($file);
+    }
+
     public function crearSesion($usuario)
     {
         session_start();
         $_SESSION["usuario"] = $usuario;
+        $this->log($usuario);
     }
 
     public function comprobarSesion()

@@ -25,12 +25,16 @@ $mensaje = "";
 //eliminar
 if ($accion === "eliminar" && $id){
     $libroObj->eliminarLibro($id);
-    header("location:libros.php?mensaje_eliminada");
+    header("location:libros.php?mensaje=eliminar");
     exit();
 }
 
-if (isset($_GET['mensaje_eliminada'])){
-    $mensaje = "Eliminado correctamente";
+if (isset($_GET['mensaje'])){
+    if ($_GET['mensaje']== "eliminar") {
+        $mensaje = "Eliminado correctamente";
+    }else{
+        $mensaje = "Libro agregado correctamente";
+    }
 }
 
 //rellenar el value del formulario (vacío o con la categoria si accion es editar)
@@ -38,7 +42,7 @@ $libro = ['titulo' => '',
         'autor' => '',
         'id_categoria' => '',
         'precio' => '',
-        'fecha' => '',
+        'fecha' => date('Y-m-d'),
         'portada' => ''
 ]; //si pulsamos en crear
 
@@ -46,24 +50,48 @@ if ($accion === "editar" && $id){
     $libro = $libroObj->getLibroById($id);
 }
 
-//procesar form (añadir o editar categoria)
-if ($_SERVER['REQUEST_METHOD'] === 'POST'){
-    $titulo = $_POST['titulo'];
-    $autor = $_POST['autor'];
-    $id_categoria = $_POST['id_categoria'];
-    $precio = $_POST['precio'];
-    $fecha = $_POST['fecha'];
-    $portada = $_POST['portada'];
+if ($accion === "crear" || ($accion === "editar" && $id)) {
 
-    if($accion === "crear"){
-        $libroObj->insertarLibro($titulo, $autor, $id_categoria, $precio, $fecha, $portada);
-    }elseif($accion === "editar" && $id){
-        $libroObj->actualizarLibro($id, $titulo, $autor, $id_categoria, $precio, $fecha, $portada);
+//procesar form (añadir o editar categoria)
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $titulo = $_POST['titulo'];
+        $autor = $_POST['autor'];
+        $id_categoria = $_POST['id_categoria'];
+        $precio = $_POST['precio'];
+        $fecha = $_POST['fecha'];
+        $portada = $libro['portada'];
+
+        if (isset($_FILES['portada']) && $_FILES['portada']['error'] === UPLOAD_ERR_OK) {
+            // Eliminar portada anterior si es edición
+            if ($accion === "editar" && $libro['portada'] && file_exists("../portadas/" . $libro['portada'])) {
+                unlink("../portadas/" . $libro['portada']);
+            }
+
+            $tmpName = $_FILES['portada']['tmp_name'];
+            $portadaName = time() . "_" . $_FILES['portada']['name'];
+//        $ext = pathinfo($_FILES['portada']['name'], PATHINFO_EXTENSION);
+//
+//        // Normalizar nombre: ej. harry-potter_20240617.jpg
+//        $nombreLimpio = preg_replace('/[^a-z0-9_]/', '_', strtolower(pathinfo($_POST['titulo'], PATHINFO_FILENAME)));
+//        $nombreFinal = $nombreLimpio . "_" . time() . "." . $ext;
+
+            move_uploaded_file($tmpName, "../portadas/" . $portadaName);
+            $portada = $portadaName;
+        }
+
+        if ($accion === "crear") {
+            if ($libroObj->insertarLibro($titulo, $autor, $id_categoria, $precio, $fecha, $portada)) {
+                $mensaje = "Libro agregado correctamente";
+            }
+        } elseif ($accion === "editar" && $id) {
+            $libroObj->actualizarLibro($titulo, $autor, $id_categoria, $precio, $fecha, $portada, $id);
+        }
+        //redirección a libros.php
+        header("location:libros.php?mensaje=insertar");
+        exit();
     }
-    //redirección a libros.php
-    header("location:libros.php");
-    exit();
 }
+
 
 ?>
 
@@ -104,14 +132,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
                 <tbody>
                 <?php foreach ($listaLibros as $libroItem) : ?>
                     <tr>
-                        <td><?=$libroItem['titulo']?></td>
-                        <td><?=$libroItem['autor']?></td>
-                        <td><?=$libroItem['nombre_categoria']?></td>
-                        <td><?=$libroItem['precio']?></td>
-                        <td><?=$libroItem['portada']?></td>
+                        <td><?= $libroItem['titulo'] ?></td>
+                        <td><?= $libroItem['autor'] ?></td>
+                        <td><?= $libroItem['nombre_categoria'] ?></td>
+                        <td><?= $libroItem['precio'] ?> €</td>
+                        <?php if (isset($libroItem['portada'])) : ?>
+                            <td>
+                                <img src="../portadas/<?= $libroItem['portada'] ?>" width="50">
+                            </td>
+                        <?php else : ?>
+                            <td>
+                                <p>Libro no encontrado</p>
+                            </td>
+                        <?php endif; ?>
+
+
                         <td>
-                            <a href="libros.php?accion=editar&id=<?=$libroItem['id_libro']?>" class="btn btn-sm btn-primary">Editar</a>
-                            <a href="libros.php?accion=eliminar&id=<?=$libroItem['id_libro']?>" class="btn btn-sm btn-danger" onclick="return confirm('¿Estás seguro?')">Eliminar</a>
+                            <a href="libros.php?accion=editar&id=<?= $libroItem['id_libro'] ?>"
+                               class="btn btn-sm btn-primary">Editar</a>
+                            <a href="libros.php?accion=eliminar&id=<?= $libroItem['id_libro'] ?>"
+                               class="btn btn-sm btn-danger" onclick="return confirm('¿Estás seguro?')">Eliminar</a>
                         </td>
                     </tr>
                 <?php endforeach ?>
@@ -122,7 +162,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
                 <!-- Título dependiendo de si se está creando o editando -->
                 <h3><?= $accion === "crear" ? "Nueva libro" : "Editar libro" ?></h3>
                 <!-- Formulario -->
-                <form method="post" class="mb-4" style="max-width: 400px;">
+                <form method="post" class="mb-4" style="max-width: 400px;" enctype="multipart/form-data">
                     <div class="mb-2">
                         <label class="form-label">Titulo:</label>
                         <input type="text" name="titulo" class="form-control" value="<?= htmlspecialchars($libro['titulo']) ?>">
@@ -135,9 +175,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
                         <label class="form-label">Categoria:</label>
                         <select name="id_categoria">
                             <?php foreach ($listaCategorias as $categoriaItem) : ?>
-                            <option value="<?=$categoriaItem['id_categoria']?>"><?=$categoriaItem['categoria']?></option>
+                                <option value="<?= $categoriaItem['id_categoria'] ?>"
+                                    <?= $categoriaItem['id_categoria'] == $libro['id_categoria'] ? 'selected' : '' ?> >
+                                    <?= $categoriaItem['categoria'] ?>
+                                </option>
                             <?php endforeach ?>
                         </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Precio:</label>
+                        <input type="text" name="precio" class="form-control" value="<?= htmlspecialchars($libro['precio']) ?>">
                     </div>
                     <div class="mb-2">
                         <label class="form-label">Fecha:</label>
@@ -145,8 +192,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
                     </div>
                     <div class="mb-2">
                         <label class="form-label">Portada:</label>
-                        <input type="text" name="portada" class="form-control" value="<?= htmlspecialchars($libro['portada']) ?>">
+                        <input type="file" name="portada" class="form-control" >
                     </div>
+
+                    <?php if ($accion === "editar"): ?>
+                        <div class="mb-2">
+                            <label class="form-label">Portada Actual: <?= htmlspecialchars($libro['portada']) ?></label>
+                            <input type="hidden" name="portada" value="<?= $libro['portada'] ?>">
+                            <img src="../portadas/<?= $libro['portada'] ?>" width="50">
+                        </div>
+                    <?php endif ?>
+
                     <!-- Botones para guardar o cancelar -->
                     <button type="submit" class="btn btn-primary">Guardar</button>
                     <a href="libros.php" class="btn btn-secondary">Cancelar</a>

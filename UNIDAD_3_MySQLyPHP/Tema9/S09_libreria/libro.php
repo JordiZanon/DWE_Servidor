@@ -41,7 +41,7 @@ if (isset($_GET['id'])){
         <img src="portadas/<?=$libro['portada']?>" alt="<?=$libro['titulo']?>" class="img-fluid">
     </div>
     <div class="col-md-8">
-        <h2></h2>
+        <h2><?= $libro['titulo'] ?></h2>
         <p><strong>Autor: </strong><?=$libro['autor']?></p>
         <p><strong>Categoría: </strong><?=$libro['nombre_categoria']?></p>
         <p><strong>Precio: </strong><?=$libro['precio']?></p>

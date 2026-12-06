@@ -1,9 +1,7 @@
 <!--archivo login.php-->
 <?php
 
-
 require_once "test_input.php";
-
 require_once "./admin/includes/sessions.php";
 
 $sesion = new sessions();
@@ -19,7 +17,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }else{
     
         $usuario = test_input($_POST['username']);
-        $clave = test_input($_POST['password']);
+        $clave = $_POST['password'];
         $datos = $sesion->comprobarCredenciales($usuario, $clave);
         
         if ($datos) {
@@ -31,6 +29,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     }
 }
+
+
+
 
 if (isset($_GET['end_auth'])){
     $success = "Sesión finalizada con éxito";

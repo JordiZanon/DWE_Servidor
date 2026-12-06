@@ -135,10 +135,11 @@ class Libros
 
     public function insertarLibro($titulo, $autor, $id_categoria, $precio, $fecha, $portada) {
         try {
-            $sql = "INSERT INTO libros (titulo,autor,id_categoria,precio,fecha,portada) VALUES (?,?,?,?,?,?,0)";
+            $sql = "INSERT INTO libros (titulo,autor,id_categoria,precio,fecha,portada, visitas) VALUES (?,?,?,?,?,?,0)";
             $stmt = $this->conn->prepare($sql);
             $stmt->bind_param("ssidss", $titulo, $autor, $id_categoria, $precio, $fecha, $portada);
             $stmt->execute();
+            return true;
 
         } catch (Exception $e) {
             return null;

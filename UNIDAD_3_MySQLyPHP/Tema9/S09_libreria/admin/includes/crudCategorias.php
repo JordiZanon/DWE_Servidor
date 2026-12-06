@@ -36,7 +36,7 @@ class Categorias
 
     public function getById($id) {
         try {
-            $sql = "SELECT * FROM categorias WHERE id_categorias = ?;";
+            $sql = "SELECT * FROM categorias WHERE id_categoria = ?;";
             $stmt = $this->conn->prepare($sql); //prepare($sql): Prepara una consulta SQL en la base de datos utilizando comodines (?)
             // en lugar de meter los datos directamente. Es la herramienta clave para prevenir inyecciones SQL.
             $stmt->bind_param("i", $id); // Vinculamos el ID de la categoría recibido por GET
@@ -71,7 +71,7 @@ class Categorias
 
     public function actualizarCategoria($id,$nombre) {
         try {
-            $sql = "UPDATE categorias set categoria = ? WHERE id_categorias = ?";
+            $sql = "UPDATE categorias set categoria = ? WHERE id_categoria = ?";
             $stmt = $this->conn->prepare($sql); //prepare($sql): Prepara una consulta SQL en la base de datos utilizando comodines (?)
             // en lugar de meter los datos directamente. Es la herramienta clave para prevenir inyecciones SQL.
             $stmt->bind_param("si", $nombre, $id); // Vinculamos el ID de la categoría recibido por GET
